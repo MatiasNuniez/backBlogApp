@@ -1,8 +1,8 @@
-import { userDTO, userLoginDTO } from "../DTOS/userDTO";
+import { newUserDTO, userLoginDTO } from "../DTOS/userDTO";
 import { prisma } from "../lib/prisma";
 import { PrismaClient } from "@prisma/client/extension";
 import bcrypt from "bcryptjs";
-import { Jwt } from "jsonwebtoken";
+import jwt from "jsonwebtoken";
 
 export class AuthService {
   private secretKey: string;
@@ -12,10 +12,11 @@ export class AuthService {
     this.prisma = prisma;
   }
 
-  async createUser(user: userDTO) {
+  async createUser(user: newUserDTO) {
     const hash = bcrypt.hashSync(user.password, 10);
     user = { ...user, password: hash };
-    return await this.prisma.user.create({ data: user });
+    await this.prisma.user.create({ data: user });
+    return user.email
   }
 
   async loginUser(user: userLoginDTO) {
@@ -23,7 +24,8 @@ export class AuthService {
       where: { email: user.email },
     });
     if (existsUser && (await bcrypt.compare(user.password, existsUser.password))) {
-      let token = 
+      let token = jwt.sign({email:existsUser.email}, this.secretKey, {expiresIn:"24h"})
+      return token ;
     }
   }
 }
